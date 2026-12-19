@@ -45,6 +45,21 @@ public partial class RecordingViewModel : ViewModelBase
 
     public ObservableCollection<RecordedClickStep> Steps { get; } = [];
 
+    /// <summary>本次录制是否提炼出了可执行的直连协议。</summary>
+    public bool HasDirectProfile => _controller.Settings.RecordedSequence?.Profile is { } profile
+        && profile.Protocol != PortalProtocol.Browser
+        && profile.Validate().Count == 0;
+
+    /// <summary>直连协议读数：识别结果直接告诉用户下一次认证会走哪条路径。</summary>
+    public string DirectProfileText => _controller.Settings.RecordedSequence?.Profile switch
+    {
+        null => "仅浏览器重放：未识别到可复现的直连协议",
+        { NeedsReview: true } =>
+            "已识别登录请求，但密码被前端加密且算法未确认：先在高级设置保存账号密码，再重新录制即可自动识别",
+        { Protocol: PortalProtocol.HttpForm } profile => $"已识别直连协议：表单提交，{profile.Fields.Count} 个字段",
+        _ => "仅浏览器重放：协议形态暂不支持"
+    };
+
     /// <summary>步骤计数读数，随集合变化刷新。</summary>
     public string StepCountText => $"{Steps.Count} 步";
 
@@ -125,6 +140,15 @@ public partial class RecordingViewModel : ViewModelBase
         ProgressText = "录制已清除";
     }
 
+    /// <summary>删除直连协议但保留点击步骤，用于门户改版后回到纯浏览器路径。</summary>
+    [RelayCommand]
+    private async Task RemoveDirectProfileAsync()
+    {
+        if (!await _dialogs.ConfirmAsync("删除直连协议", "只删除直连协议，录制步骤会保留。继续吗？", "删除")) return;
+        await _controller.ClearPortalProfileAsync();
+        ProgressText = "已删除直连协议，恢复为浏览器重放";
+    }
+
     [RelayCommand(CanExecute = nameof(CanRecordAgain))]
     private async Task RecordAgainAsync()
     {
@@ -164,5 +188,7 @@ public partial class RecordingViewModel : ViewModelBase
             Steps.Add(step);
         OnPropertyChanged(nameof(StepCountText));
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(HasDirectProfile));
+        OnPropertyChanged(nameof(DirectProfileText));
     }
 }

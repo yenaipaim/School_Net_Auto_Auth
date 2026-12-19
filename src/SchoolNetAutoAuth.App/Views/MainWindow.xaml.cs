@@ -30,7 +30,7 @@ public sealed partial class MainWindow : Window
         ["status"] = typeof(StatusPage),
         ["recording"] = typeof(RecordingPage),
         ["network"] = typeof(NetworkSettingsPage),
-        ["advanced"] = typeof(AdvancedSettingsPage),
+        ["profile"] = typeof(ProfilePage),
         ["general"] = typeof(GeneralSettingsPage),
         ["schedule"] = typeof(SchedulePage)
     };
@@ -38,7 +38,10 @@ public sealed partial class MainWindow : Window
     private readonly List<Grid> _navRows = [];
     private readonly List<RadioButton> _navItems = [];
     private readonly Dictionary<RadioButton, (FontIcon Icon, TextBlock Label)> _navVisuals = [];
-    private SizeInt32? _sizeBeforeSchedule;
+    private readonly WindowLayoutStore _layoutStore;
+    private WindowLayout _layout;
+    private string _layoutSlot = WindowLayout.DefaultSlot;
+    private bool _restoringLayout;
     private SchedulePage? _schedulePage;
     private bool _scheduleMode;
     private bool _sidebarCollapsed;
@@ -58,7 +61,15 @@ public sealed partial class MainWindow : Window
         var iconPath = Path.Combine(AppContext.BaseDirectory, "App.ico");
         if (File.Exists(iconPath))
             AppWindow.SetIcon(iconPath);
-        AppWindow.Resize(new SizeInt32(1180, 760));
+        // 窗口尺寸记忆：普通页面与课程表各一套，互不串用。
+        _layoutStore = new WindowLayoutStore(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SchoolNetAutoAuth"));
+        _layout = _layoutStore.Load();
+        _restoringLayout = true;
+        AppWindow.Resize(new SizeInt32(_layout.DefaultWidth, _layout.DefaultHeight));
+        AppWindow.Changed += OnAppWindowChanged;
+        AppWindow.Closing += OnAppWindowClosing;
+        Activated += (_, _) => _ = _controller.RefreshSnapshotAsync();
         VersionText.Text = "v" + (typeof(App).Assembly.GetName().Version ?? new Version(1, 0)).ToString(3);
 
         // 原生标题栏保留系统绘制：自绘 caption 在本环境会得到「透明 caption + 内容未上移」
@@ -67,6 +78,8 @@ public sealed partial class MainWindow : Window
 
         // 侧栏元素按 Tag 归类，折叠时批量切换，避免依赖视觉树遍历。
         CollectNavElements(NavPanel);
+        // 底部的「我的」不在 NavPanel 里，单独收进来，折叠时同样只显示图标。
+        CollectNavElements(ProfileNav);
         ApplyNavVisuals();
 
 
@@ -341,31 +354,52 @@ public sealed partial class MainWindow : Window
     private void EnterScheduleMode()
     {
         _scheduleMode = true;
-        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Restored })
-            _sizeBeforeSchedule = AppWindow.Size;
+        _layoutSlot = WindowLayout.ScheduleSlot;
+        // 只还原用户上次亲手拖出来的尺寸；从未拖过就保持当前大小，不再自动放大。
+        RestoreLayout(_layout.ScheduleWidth, _layout.ScheduleHeight);
     }
 
     private void LeaveScheduleMode()
     {
         DetachSchedulePage();
         _scheduleMode = false;
-        if (_sizeBeforeSchedule is { } size
-            && AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Restored })
-        {
-            ResizeToWorkArea(size);
-        }
-        _sizeBeforeSchedule = null;
+        _layoutSlot = WindowLayout.DefaultSlot;
+        RestoreLayout(_layout.DefaultWidth, _layout.DefaultHeight);
     }
 
-    private void AttachSchedulePage()
-    {
-        DetachSchedulePage();
-        _schedulePage = ContentFrame.Content as SchedulePage;
-        if (_schedulePage is null) return;
-        ResizeToWorkArea(_schedulePage.PreferredWindowSize);
-    }
+    private void AttachSchedulePage() => _schedulePage = ContentFrame.Content as SchedulePage;
 
     private void DetachSchedulePage() => _schedulePage = null;
+
+    /// <summary>把当前窗口尺寸写回当前槽位（拖动/缩放结束后延时落盘，避免每帧写文件）。</summary>
+    private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
+    {
+        if (!args.DidSizeChange || _restoringLayout) return;
+        if (sender.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Restored }) return;
+        var size = sender.Size;
+        _layout = _layoutSlot == WindowLayout.ScheduleSlot
+            ? _layout with { ScheduleWidth = size.Width, ScheduleHeight = size.Height }
+            : _layout with { DefaultWidth = size.Width, DefaultHeight = size.Height };
+        SaveLayoutDebounced();
+    }
+
+    private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args) => _layoutStore.Save(_layout);
+
+    private void SaveLayoutDebounced()
+    {
+        var current = _layout;
+        Root.DispatcherQueue.TryEnqueue(() => _layoutStore.Save(current));
+    }
+
+    private void RestoreLayout(int width, int height)
+    {
+        if (width <= 0 || height <= 0) return;
+        if (AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Restored }) return;
+        _restoringLayout = true;
+        ResizeToWorkArea(new SizeInt32(width, height));
+        // Changed 事件是异步派发的：下一帧再解除忽略，否则会把还原动作又记一遍。
+        Root.DispatcherQueue.TryEnqueue(() => _restoringLayout = false);
+    }
 
     private void ResizeToWorkArea(SizeInt32 requestedSize)
     {

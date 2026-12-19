@@ -41,6 +41,15 @@ public sealed class TrayIconService : IDisposable
         if (_authenticateItem is not null) _authenticateItem.Enabled = enabled;
     }
 
+    /// <summary>菜单文案跟随认证方式，让用户点之前就知道会走哪条路径。</summary>
+    public void SetAuthenticateMode(string? modeLabel)
+    {
+        if (_authenticateItem is null) return;
+        _authenticateItem.Text = string.IsNullOrWhiteSpace(modeLabel)
+            ? "立即认证"
+            : $"立即认证（{modeLabel}）";
+    }
+
     public void UpdateStatus(string status)
     {
         if (_icon is null || _statusItem is null) return;

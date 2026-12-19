@@ -25,6 +25,8 @@
                 <TextBlock Text="录制" Style="{StaticResource AppPageEyebrowTextStyle}" />
                 <TextBlock Text="认证流程" Style="{StaticResource AppPageTitleTextStyle}" />
                 <TextBlock Text="按真实认证顺序录制网页点击，重放时逐条执行" Style="{StaticResource AppPageDescriptionTextStyle}" />
+                <TextBlock Text="{Binding DirectProfileText}" Style="{StaticResource AppCaptionTextStyle}"
+                           FontSize="12" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
                 <Button Command="{Binding StartCommand}" Style="{StaticResource AppPrimaryButtonStyle}"
@@ -88,6 +90,15 @@
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xEDE1;" FontSize="11" />
                             <TextBlock Text="导出" FontSize="12" />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding RemoveDirectProfileCommand}" Style="{StaticResource AppButtonStyle}"
+                            Height="32" Padding="10,0"
+                            Visibility="{Binding HasDirectProfile, Converter={StaticResource BoolToVisibility}}"
+                            ToolTipService.ToolTip="只删除直连协议，保留录制步骤">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE711;" FontSize="11" />
+                            <TextBlock Text="删除直连协议" FontSize="12" />
                         </StackPanel>
                     </Button>
                 </StackPanel>

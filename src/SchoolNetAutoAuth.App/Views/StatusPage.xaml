@@ -8,6 +8,7 @@
     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
     <Page.Resources>
         <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
+        <conv:InverseBoolConverter x:Key="InverseBool" />
     </Page.Resources>
     <!-- 页面本身透明，让背景图透出；层次全部由卡片发际线承担。 -->
     <ScrollViewer x:Name="PageScroll" VerticalScrollMode="Auto" VerticalScrollBarVisibility="Auto"
@@ -26,13 +27,25 @@
                     <TextBlock Text="状态" Style="{StaticResource AppPageTitleTextStyle}" />
                     <TextBlock Text="当前网络与认证运行情况" Style="{StaticResource AppPageDescriptionTextStyle}" />
                 </StackPanel>
-                <Button Grid.Column="1" VerticalAlignment="Bottom"
-                        Command="{Binding AuthenticateCommand}" Style="{StaticResource AppPrimaryButtonStyle}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xE768;" FontSize="12" />
-                        <TextBlock Text="立即认证" />
-                    </StackPanel>
-                </Button>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                    <!-- 原地循环切换：自动 → 直连 → 浏览器 → 自动，不再跳转到设置页 -->
+                    <Button Command="{Binding CycleAuthenticationModeCommand}"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"
+                            Style="{StaticResource AppSmallButtonStyle}"
+                            ToolTipService.ToolTip="{Binding AuthenticationModeActionText}"
+                            AutomationProperties.Name="切换认证方式">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE895;" FontSize="11" />
+                            <TextBlock Text="{Binding AuthenticationModeText}" FontSize="12" />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding AuthenticateCommand}" Style="{StaticResource AppPrimaryButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE768;" FontSize="12" />
+                            <TextBlock Text="立即认证" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </Grid>
 
             <!-- ===== 配置守卫横幅：未配置优先于未录制，两条不同时出现 ===== -->
@@ -132,6 +145,24 @@
                                       Style="{StaticResource AppToggleSwitchStyle}" />
                     </Grid>
                     <StackPanel Padding="16,14" Spacing="14">
+                        <!-- 认证前是否先检测网络：关闭后直接认证，认证完成仍会检测结果 -->
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="认证前检测网络" Style="{StaticResource AppSectionTitleTextStyle}" />
+                                <TextBlock Text="关闭后直接执行认证，不再先探测；认证完成后的联网确认仍会执行"
+                                           Style="{StaticResource AppCaptionTextStyle}" FontSize="12" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" VerticalAlignment="Center"
+                                          OnContent="检测" OffContent="跳过"
+                                          IsOn="{Binding SkipPreAuthConnectivityCheck, Mode=TwoWay}"
+                                          AutomationProperties.Name="认证前检测网络"
+                                          Style="{StaticResource AppToggleSwitchStyle}" />
+                        </Grid>
+
                         <TextBlock Text="{Binding LastAuthenticationResult}" Style="{StaticResource AppBodyTextStyle}"
                                    TextWrapping="Wrap" />
                         <Grid>

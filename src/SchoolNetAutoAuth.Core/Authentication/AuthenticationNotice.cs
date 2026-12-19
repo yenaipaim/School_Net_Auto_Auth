@@ -12,4 +12,5 @@ public sealed record AuthenticationNotice(
     ExternalActionKind? ExternalAction = null,
     DateTimeOffset? RetryAtUtc = null,
     Uri? RecoveryUri = null,
-    string? TechnicalDetail = null);
+    string? TechnicalDetail = null,
+    string? ReasonCode = null);

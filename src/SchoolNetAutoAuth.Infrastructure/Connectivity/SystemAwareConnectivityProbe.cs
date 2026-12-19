@@ -15,9 +15,9 @@ namespace SchoolNetAutoAuth.Infrastructure.Connectivity;
 /// </summary>
 public sealed class SystemAwareConnectivityProbe : IConnectivityProbe, IDisposable
 {
-    private readonly HttpConnectivityProbe _httpProbe;
+    private readonly IConnectivityProbe _httpProbe;
 
-    public SystemAwareConnectivityProbe(HttpConnectivityProbe httpProbe) => _httpProbe = httpProbe;
+    public SystemAwareConnectivityProbe(IConnectivityProbe httpProbe) => _httpProbe = httpProbe;
 
     public async Task<ConnectivityResult> CheckAsync(Uri probeUri, TimeSpan timeout, CancellationToken cancellationToken)
     {
@@ -57,5 +57,5 @@ public sealed class SystemAwareConnectivityProbe : IConnectivityProbe, IDisposab
         }
     }
 
-    public void Dispose() => _httpProbe.Dispose();
+    public void Dispose() => (_httpProbe as IDisposable)?.Dispose();
 }

@@ -51,7 +51,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
 
         var settings = await new JsonSettingsStore(_directory).LoadAsync(CancellationToken.None);
 
-        Assert.Equal(7, settings.SchemaVersion);
+        Assert.Equal(AppSettings.CurrentSchemaVersion, settings.SchemaVersion);
         Assert.True(settings.AutomaticAuthenticationEnabled);
         Assert.Null(settings.BackgroundImagePath);
         Assert.Equal(0.45, settings.BackgroundImageOpacity);
@@ -81,7 +81,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
 
         var settings = await new JsonSettingsStore(_directory).LoadAsync(CancellationToken.None);
 
-        Assert.Equal(7, settings.SchemaVersion);
+        Assert.Equal(AppSettings.CurrentSchemaVersion, settings.SchemaVersion);
         Assert.True(settings.AutomaticAuthenticationEnabled);
         Assert.Equal(0.45, settings.BackgroundImageOpacity);
     }
@@ -110,7 +110,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
 
         var settings = await new JsonSettingsStore(_directory).LoadAsync(CancellationToken.None);
 
-        Assert.Equal(7, settings.SchemaVersion);
+        Assert.Equal(AppSettings.CurrentSchemaVersion, settings.SchemaVersion);
         Assert.Null(settings.BackgroundImagePath);
         Assert.Equal(0.45, settings.BackgroundImageOpacity);
     }
@@ -140,7 +140,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
 
         var settings = await new JsonSettingsStore(_directory).LoadAsync(CancellationToken.None);
 
-        Assert.Equal(7, settings.SchemaVersion);
+        Assert.Equal(AppSettings.CurrentSchemaVersion, settings.SchemaVersion);
         Assert.Equal("C:\\test\\background.png", settings.BackgroundImagePath);
         Assert.Equal(0.45, settings.BackgroundImageOpacity);
     }
@@ -174,10 +174,46 @@ public sealed class JsonSettingsStoreTests : IDisposable
 
         var settings = await new JsonSettingsStore(_directory).LoadAsync(CancellationToken.None);
 
-        Assert.Equal(7, settings.SchemaVersion);
+        Assert.Equal(AppSettings.CurrentSchemaVersion, settings.SchemaVersion);
         Assert.True(settings.IsConfigured);
         Assert.Equal("NSU-SDN", settings.TargetSsid);
         Assert.False(settings.FirstRunPromptShown);
+    }
+
+    [Fact]
+    public async Task Load_VersionTenConfig_MigratesToElevenAndSkipsPreAuthCheck()
+    {
+        Directory.CreateDirectory(_directory);
+        var json = """
+        {
+          "schemaVersion": 10,
+          "targetSsid": "NSU-SDN",
+          "portalUri": "http://2.2.2.2",
+          "probeUri": "https://www.yuanshen.com",
+          "networkCheckInterval": "00:00:15",
+          "probeTimeout": "00:00:08",
+          "authenticationTimeout": "00:00:45",
+          "retryInterval": "00:00:10",
+          "maximumAttempts": 3,
+          "startWithWindows": true,
+          "automaticAuthenticationEnabled": true,
+          "backgroundImagePath": null,
+          "backgroundImageOpacity": 0.45,
+          "recordedSequence": null,
+          "theme": "dark",
+          "accentColor": "#0078D4",
+          "interfaceFontFamily": null,
+          "skipPreAuthConnectivityCheck": false
+        }
+        """;
+        await File.WriteAllTextAsync(Path.Combine(_directory, "settings.json"), json);
+
+        var settings = await new JsonSettingsStore(_directory).LoadAsync(CancellationToken.None);
+
+        Assert.Equal(AppSettings.CurrentSchemaVersion, settings.SchemaVersion);
+        // 2.4.0：老配置的「先检测」被迁移成「跳过」，这是刻意的默认行为变更。
+        Assert.True(settings.SkipPreAuthConnectivityCheck);
+        Assert.Equal("NSU-SDN", settings.TargetSsid);
     }
 
     [Fact]

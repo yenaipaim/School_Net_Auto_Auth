@@ -48,6 +48,42 @@ public sealed class AuthenticationCoordinatorTests
     }
 
     [Fact]
+    public async Task Evaluate_SkipPreAuthCheck_GoesStraightToAuthentication()
+    {
+        var probe = new FakeProbe(true);
+        var runner = new FakeRunner(AuthenticationResult.Success());
+        var coordinator = new AuthenticationCoordinator(new FakeNetwork("NSU-SDN"), probe, runner);
+
+        await coordinator.EvaluateAsync(
+            ConfiguredSettings() with { SkipPreAuthConnectivityCheck = true },
+            AuthenticationTrigger.Manual,
+            default);
+
+        // 跳过认证前探测：probe 一次都不调，认证照常执行。
+        Assert.Equal(0, probe.Calls);
+        Assert.Equal(1, runner.Calls);
+        Assert.Equal(AuthenticationState.Online, coordinator.State);
+    }
+
+    [Fact]
+    public async Task Evaluate_DefaultSettings_SkipsProbeBeforeAuthentication()
+    {
+        var probe = new FakeProbe(false);
+        var runner = new FakeRunner(AuthenticationResult.Success());
+        var coordinator = new AuthenticationCoordinator(new FakeNetwork("NSU-SDN"), probe, runner);
+
+        // 2.4.0 默认 SkipPreAuthConnectivityCheck = true：直连直接提交，不再先探测。
+        await coordinator.EvaluateAsync(AppSettings.CreateDefault() with
+        {
+            TargetSsid = "NSU-SDN",
+            PortalUri = new Uri("http://2.2.2.2")
+        }, AuthenticationTrigger.Manual, default);
+
+        Assert.Equal(0, probe.Calls);
+        Assert.Equal(1, runner.Calls);
+    }
+
+    [Fact]
     public async Task Evaluate_OfflineOnTargetWifi_RunsAuthentication()
     {
         var runner = new FakeRunner(AuthenticationResult.Success());
@@ -158,10 +194,12 @@ public sealed class AuthenticationCoordinatorTests
         Assert.Single(notices.Where(x => x.Kind == AuthenticationNoticeKind.Connected));
     }
 
+    /// <summary>显式打开认证前检测：这组用例验证的是「先探测再认证」的旧路径。</summary>
     private static AppSettings ConfiguredSettings() => AppSettings.CreateDefault() with
     {
         TargetSsid = "NSU-SDN",
-        PortalUri = new Uri("http://2.2.2.2")
+        PortalUri = new Uri("http://2.2.2.2"),
+        SkipPreAuthConnectivityCheck = false
     };
 
     private sealed class FakeNetwork(string ssid) : INetworkMonitor { public Task<NetworkSnapshot> GetSnapshotAsync(CancellationToken token) => Task.FromResult(new NetworkSnapshot(ssid, true)); }

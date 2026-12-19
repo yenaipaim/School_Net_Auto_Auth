@@ -6,4 +6,5 @@ public sealed record RuntimeSnapshot(
     string WifiName,
     bool IsConnected,
     AuthenticationState AuthenticationState,
-    string LastAuthenticationResult);
+    string LastAuthenticationResult,
+    string? Protocol = null);

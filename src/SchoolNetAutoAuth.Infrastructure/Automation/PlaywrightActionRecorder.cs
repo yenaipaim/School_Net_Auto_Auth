@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Playwright;
 using SchoolNetAutoAuth.Core.Configuration;
 using SchoolNetAutoAuth.Core.Contracts;
+using SchoolNetAutoAuth.Infrastructure.Portal;
 
 namespace SchoolNetAutoAuth.Infrastructure.Automation;
 
@@ -9,12 +10,19 @@ public sealed class PlaywrightActionRecorder(EdgeSessionFactory sessions, Locato
 {
     private readonly object _sync = new();
     private readonly List<RecordedClickStep> _clicks = [];
+    private readonly List<ObservedExchange> _exchanges = [];
     private TaskCompletionSource<ElementDescriptor>? _singleCapture;
     private RecordedCredentialLocators? _credentials;
     private int _pageCounter;
     private volatile bool _sequenceActive;
     private readonly TaskCompletionSource _recordingFailure = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private IProgress<RecorderStep>? _progress;
+
+    /// <summary>录制结束时没有提炼出直连协议的原因，供上层写日志排查。</summary>
+    public string? LastProfileSkipReason { get; private set; }
+
+    /// <summary>本次录制观察到的网络交换快照，供上层做密码算法指纹比对。</summary>
+    public IReadOnlyList<ObservedExchange> LastExchanges { get; private set; } = [];
 
     public async Task<RecordedClickSequence> RecordAsync(RecorderRequest request, IProgress<RecorderStep> progress, CancellationToken cancellationToken)
     {
@@ -44,7 +52,28 @@ public sealed class PlaywrightActionRecorder(EdgeSessionFactory sessions, Locato
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested && _credentials is not null)
         {
             lock (_sync)
-                return new RecordedClickSequence(1, DateTimeOffset.UtcNow, _credentials, _clicks.OrderBy(x => x.Order).ToArray());
+            {
+                var exchanges = _exchanges.ToArray();
+                var ordered = _clicks.OrderBy(x => x.Order).ToArray();
+                var profile = PortalProfileCapturer.TryBuild(exchanges, out var skipReason);
+                LastProfileSkipReason = skipReason;
+                LastExchanges = exchanges;
+                // 套餐名优先取录制到的 OpenNet 请求体里的 Package（门户真正提交的参数）；
+                // 点击文本里会混进登录、弹窗的「知道了 / 是 / 否」，只作为最后兜底。
+                if (profile is not null)
+                {
+                    var package = PortalPackageSelector.DeriveRecorded(
+                        profile.FollowUps, profile.PackageName, ordered.Select(step => step.Description));
+                    if (!string.IsNullOrEmpty(package)) profile = profile with { PackageName = package };
+                }
+
+                return new RecordedClickSequence(
+                    1,
+                    DateTimeOffset.UtcNow,
+                    _credentials,
+                    ordered,
+                    profile);
+            }
         }
         throw new OperationCanceledException(cancellationToken);
     }
@@ -62,6 +91,7 @@ public sealed class PlaywrightActionRecorder(EdgeSessionFactory sessions, Locato
 
     private async Task AttachPageAsync(IPage page, string pageKey)
     {
+        AttachNetworkCapture(page);
         await page.ExposeFunctionAsync("schoolNetCapture", new Func<JsonElement, Task>(value => CaptureAsync(page, pageKey, value)));
         var script = CaptureScript.Replace("__PAGE_KEY__", JsonSerializer.Serialize(pageKey));
         await page.AddInitScriptAsync(script);
@@ -71,6 +101,49 @@ public sealed class PlaywrightActionRecorder(EdgeSessionFactory sessions, Locato
             if (_sequenceActive) await ArmSequenceAsync(page);
         };
         if (_sequenceActive) await ArmSequenceAsync(page);
+    }
+
+    /// <summary>
+    /// 录制期旁路抓取网络交换，供停止录制时提炼直连协议。
+    /// 只读方法/地址/表单正文/状态码，不读响应体，避免把页面数据留在内存里。
+    /// </summary>
+    private void AttachNetworkCapture(IPage page)
+    {
+        page.Request += (_, request) => RecordRequest(request);
+        page.Response += (_, response) => RecordResponse(response);
+    }
+
+    private void RecordRequest(IRequest request)
+    {
+        try
+        {
+            var contentType = request.Headers.TryGetValue("content-type", out var value) ? value : null;
+            var exchange = new ObservedExchange(request.Method, request.Url, contentType, request.PostData);
+            lock (_sync) _exchanges.Add(exchange);
+        }
+        catch (PlaywrightException)
+        {
+            // 抓取失败不影响录制本身。
+        }
+    }
+
+    private void RecordResponse(IResponse response)
+    {
+        try
+        {
+            lock (_sync)
+            {
+                var exchange = _exchanges.LastOrDefault(item => item.Status == 0
+                    && string.Equals(item.Url, response.Url, StringComparison.Ordinal));
+                if (exchange is null) return;
+                exchange.Status = response.Status;
+                exchange.Location = response.Headers.TryGetValue("location", out var location) ? location : null;
+            }
+        }
+        catch (PlaywrightException)
+        {
+            // 同上：抓取是附加能力。
+        }
     }
 
     private async Task AttachPageSafelyAsync(IPage page, string pageKey)

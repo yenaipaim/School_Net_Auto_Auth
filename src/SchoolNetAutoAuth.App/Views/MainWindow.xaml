@@ -5,8 +5,8 @@
     <!--
       外壳结构对齐 PVE-VDI：40px 自绘标题栏 + 可折叠侧栏（220 / 60）+ 透明内容区。
       零圆角、层次靠 1px 发际线、选中项靠 2px 品牌竖条，取值全部来自 App.xaml 的令牌。
-      右上角 138 DIP 留给系统原生标题按钮（本投影里 AppWindowTitleBar 没有
-      IsCaptionVisible，无法隐藏，所以只配色、不自己画按钮）。
+      导航按 2025–2026 桌面软件习惯收敛为四组：概览 / 网络 / 校园 / 外观，
+      账号入口固定在侧栏底部（我的），不再单列「高级设置」。
     -->
     <Grid x:Name="Root" Background="{StaticResource AppBgBrush}">
         <Grid.RowDefinitions>
@@ -97,6 +97,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="36" />
                     <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <Grid x:Name="SidebarHeader">
@@ -114,7 +115,7 @@
                               HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel x:Name="NavPanel" Margin="8,12,8,16" Spacing="20">
                         <StackPanel Spacing="1">
-                            <TextBlock Tag="section" Text="运行状态" Style="{StaticResource AppSectionLabelTextStyle}"
+                            <TextBlock Tag="section" Text="概览" Style="{StaticResource AppSectionLabelTextStyle}"
                                        FontSize="11" Margin="16,0,0,6" />
                             <RadioButton x:Name="StatusNav" AutomationProperties.AutomationId="nav-status" AutomationProperties.Name="状态" Tag="status" GroupName="AppNav"
                                          Style="{StaticResource AppNavItemStyle}" Background="Transparent"
@@ -126,18 +127,6 @@
                                     </Grid.ColumnDefinitions>
                                     <FontIcon Glyph="&#xE9D9;" FontSize="15" />
                                     <TextBlock Grid.Column="1" Tag="label" Text="状态" VerticalAlignment="Center" />
-                                </Grid>
-                            </RadioButton>
-                            <RadioButton AutomationProperties.AutomationId="nav-recording" AutomationProperties.Name="认证流程" Tag="recording" GroupName="AppNav"
-                                         Style="{StaticResource AppNavItemStyle}" Background="Transparent"
-                                         Checked="NavItem_Checked">
-                                <Grid Tag="nav" Width="196" ColumnSpacing="10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <FontIcon Glyph="&#xE768;" FontSize="15" />
-                                    <TextBlock Grid.Column="1" Tag="label" Text="认证流程" VerticalAlignment="Center" />
                                 </Grid>
                             </RadioButton>
                         </StackPanel>
@@ -157,22 +146,10 @@
                                     <TextBlock Grid.Column="1" Tag="label" Text="网络设置" VerticalAlignment="Center" />
                                 </Grid>
                             </RadioButton>
-                            <RadioButton AutomationProperties.AutomationId="nav-advanced" AutomationProperties.Name="高级设置" Tag="advanced" GroupName="AppNav"
-                                         Style="{StaticResource AppNavItemStyle}" Background="Transparent"
-                                         Checked="NavItem_Checked">
-                                <Grid Tag="nav" Width="196" ColumnSpacing="10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <FontIcon Glyph="&#xE713;" FontSize="15" />
-                                    <TextBlock Grid.Column="1" Tag="label" Text="高级设置" VerticalAlignment="Center" />
-                                </Grid>
-                            </RadioButton>
                         </StackPanel>
 
                         <StackPanel Spacing="1">
-                            <TextBlock Tag="section" Text="工具" Style="{StaticResource AppSectionLabelTextStyle}"
+                            <TextBlock Tag="section" Text="校园" Style="{StaticResource AppSectionLabelTextStyle}"
                                        FontSize="11" Margin="16,0,0,6" />
                             <RadioButton AutomationProperties.AutomationId="nav-schedule" AutomationProperties.Name="课程表" Tag="schedule" GroupName="AppNav"
                                          Style="{StaticResource AppNavItemStyle}" Background="Transparent"
@@ -184,6 +161,18 @@
                                     </Grid.ColumnDefinitions>
                                     <FontIcon Glyph="&#xE787;" FontSize="15" />
                                     <TextBlock Grid.Column="1" Tag="label" Text="课程表" VerticalAlignment="Center" />
+                                </Grid>
+                            </RadioButton>
+                            <RadioButton AutomationProperties.AutomationId="nav-recording" AutomationProperties.Name="认证流程" Tag="recording" GroupName="AppNav"
+                                         Style="{StaticResource AppNavItemStyle}" Background="Transparent"
+                                         Checked="NavItem_Checked">
+                                <Grid Tag="nav" Width="196" ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <FontIcon Glyph="&#xE768;" FontSize="15" />
+                                    <TextBlock Grid.Column="1" Tag="label" Text="认证流程" VerticalAlignment="Center" />
                                 </Grid>
                             </RadioButton>
                         </StackPanel>
@@ -206,6 +195,23 @@
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
+
+                <!-- 「我的」固定在侧栏底部：账号、密码、诊断与日志都在这里。 -->
+                <Border Grid.Row="2" BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="0,1,0,0"
+                        Padding="8,8,8,10">
+                    <RadioButton x:Name="ProfileNav" AutomationProperties.AutomationId="nav-profile" AutomationProperties.Name="我的" Tag="profile" GroupName="AppNav"
+                                 Style="{StaticResource AppNavItemStyle}" Background="Transparent"
+                                 Checked="NavItem_Checked">
+                        <Grid Tag="nav" Width="196" ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE77B;" FontSize="15" />
+                            <TextBlock Grid.Column="1" Tag="label" Text="我的" VerticalAlignment="Center" />
+                        </Grid>
+                    </RadioButton>
+                </Border>
             </Grid>
         </Border>
 

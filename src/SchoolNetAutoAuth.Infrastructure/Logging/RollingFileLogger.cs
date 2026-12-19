@@ -46,6 +46,9 @@ public sealed class RollingFileLogger(string path, TimeProvider? timeProvider = 
         if (entry.Url is not null) builder.Append(" url=").Append(Sanitize(entry.Url.ToString()));
         if (!string.IsNullOrWhiteSpace(entry.Message)) builder.Append(" message=").Append(Sanitize(entry.Message));
         if (!string.IsNullOrWhiteSpace(entry.TechnicalDetail)) builder.Append(" detail=").Append(Sanitize(entry.TechnicalDetail));
+        if (!string.IsNullOrWhiteSpace(entry.ReasonCode)) builder.Append(" reason=").Append(Sanitize(entry.ReasonCode));
+        if (!string.IsNullOrWhiteSpace(entry.Protocol)) builder.Append(" protocol=").Append(Sanitize(entry.Protocol));
+        if (entry.ElapsedMs is not null) builder.Append(" elapsedMs=").Append(entry.ElapsedMs.Value);
         return builder.AppendLine().ToString();
     }
 

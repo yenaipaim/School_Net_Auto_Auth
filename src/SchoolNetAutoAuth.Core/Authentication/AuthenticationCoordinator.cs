@@ -54,9 +54,11 @@ public sealed class AuthenticationCoordinator
             }
 
             SetState(AuthenticationState.CheckingConnectivity);
-            if ((await _probe.CheckAsync(settings.ProbeUri, settings.ProbeTimeout, cancellationToken)).IsOnline)
+            // 开关打开时跳过认证前的联网探测，直接进入认证；认证成功后的确认探测仍会执行。
+            if (!settings.SkipPreAuthConnectivityCheck
+                && (await _probe.CheckAsync(settings.ProbeUri, settings.ProbeTimeout, cancellationToken)).IsOnline)
             {
-                SetOnline();
+                SetOnline("already_online");
                 return;
             }
             _observedOffline = true;
@@ -75,7 +77,7 @@ public sealed class AuthenticationCoordinator
                 {
                     case AuthenticationOutcome.Succeeded:
                         RetryNotBeforeUtc = null;
-                        SetOnline();
+                        SetOnline(result.ReasonCode);
                         return;
                     case AuthenticationOutcome.CredentialsRequired:
                         SetState(AuthenticationState.WaitingForCredentials);
@@ -88,7 +90,8 @@ public sealed class AuthenticationCoordinator
                             null,
                             null,
                             result.RecoveryUri,
-                            result.UserMessage));
+                            result.UserMessage,
+                            result.ReasonCode));
                         return;
                     case AuthenticationOutcome.Failed:
                         SetState(AuthenticationState.ActionRequired);
@@ -98,7 +101,8 @@ public sealed class AuthenticationCoordinator
                             null,
                             null,
                             result.RecoveryUri,
-                            result.UserMessage));
+                            result.UserMessage,
+                            result.ReasonCode));
                         return;
                     case AuthenticationOutcome.ExternalActionRequired:
                         if ((await _probe.CheckAsync(settings.ProbeUri, settings.ProbeTimeout, cancellationToken)).IsOnline)
@@ -115,7 +119,8 @@ public sealed class AuthenticationCoordinator
                             result.ExternalAction,
                             RetryNotBeforeUtc,
                             result.RecoveryUri,
-                            result.UserMessage));
+                            result.UserMessage,
+                            result.ReasonCode));
                         return;
                     case AuthenticationOutcome.Cancelled:
                         SetState(AuthenticationState.WaitingForTargetWifi);
@@ -134,14 +139,14 @@ public sealed class AuthenticationCoordinator
         finally { _gate.Release(); }
     }
 
-    private void SetOnline()
+    private void SetOnline(string reasonCode = "success")
     {
         var notify = _observedOffline;
         RetryNotBeforeUtc = null;
         _observedOffline = false;
         SetState(AuthenticationState.Online);
         if (notify)
-            NoticeRaised?.Invoke(this, new(AuthenticationNoticeKind.Connected, "校园网已连接，可以上网了。"));
+            NoticeRaised?.Invoke(this, new(AuthenticationNoticeKind.Connected, "校园网已连接，可以上网了。", ReasonCode: reasonCode));
     }
 
     public async Task WaitForIdleAsync(CancellationToken cancellationToken)

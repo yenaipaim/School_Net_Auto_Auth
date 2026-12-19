@@ -3,11 +3,11 @@ using SchoolNetAutoAuth.App.ViewModels;
 
 namespace SchoolNetAutoAuth.App.Views;
 
-public sealed partial class AdvancedSettingsPage : Page
+public sealed partial class ProfilePage : Page
 {
-    public AdvancedSettingsPage()
+    public ProfilePage()
     {
         InitializeComponent();
-        DataContext = App.GetService<AdvancedSettingsViewModel>();
+        DataContext = App.GetService<ProfileViewModel>();
     }
 }

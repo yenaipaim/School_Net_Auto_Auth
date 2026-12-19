@@ -48,7 +48,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Spacing="3">
                             <TextBlock Text="连接目标" Style="{StaticResource AppSectionTitleTextStyle}" />
-                            <TextBlock Text="只有连上这个 Wi-Fi 才会触发认证；列表为空时可直接手输" Style="{StaticResource AppCaptionTextStyle}" FontSize="12" />
+                            <TextBlock Text="只有连上这个 Wi-Fi 才会触发认证；也可以直接手输名称" Style="{StaticResource AppCaptionTextStyle}" FontSize="12" />
                         </StackPanel>
                         <Button Grid.Column="1" VerticalAlignment="Center"
                                 Command="{Binding ScanCommand}"
@@ -59,59 +59,51 @@
                     <StackPanel Padding="16,14" Spacing="14">
                         <StackPanel Spacing="6">
                             <TextBlock Text="目标 Wi-Fi" Style="{StaticResource AppSectionLabelTextStyle}" />
-                            <ComboBox IsEditable="True"
-                                      Text="{Binding TargetSsid, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                      ItemsSource="{Binding NearbyNetworks}"
-                                      PlaceholderText="例如 NSU-SDN"
-                                      Style="{StaticResource AppComboBoxStyle}"
-                                      HorizontalAlignment="Stretch">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Height="32" ColumnSpacing="8" MinWidth="300">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="20" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="48" />
-                                            </Grid.ColumnDefinitions>
-                                            <!-- 4 格信号柱：底对齐，高度 4 / 7 / 10 / 13 -->
-                                            <Grid Width="20" Height="13" VerticalAlignment="Center">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="2" />
-                                                    <ColumnDefinition Width="2" />
-                                                    <ColumnDefinition Width="2" />
-                                                    <ColumnDefinition Width="2" />
-                                                </Grid.ColumnDefinitions>
-                                                <Rectangle Grid.Column="0" Width="2" Height="4" VerticalAlignment="Bottom"
-                                                           Fill="{StaticResource AppFgBrush}"
-                                                           Visibility="{Binding SignalQuality, Converter={StaticResource SignalBars}, ConverterParameter=0}" />
-                                                <Rectangle Grid.Column="1" Width="2" Height="7" VerticalAlignment="Bottom"
-                                                           Fill="{StaticResource AppFgBrush}"
-                                                           Visibility="{Binding SignalQuality, Converter={StaticResource SignalBars}, ConverterParameter=1}" />
-                                                <Rectangle Grid.Column="2" Width="2" Height="10" VerticalAlignment="Bottom"
-                                                           Fill="{StaticResource AppFgBrush}"
-                                                           Visibility="{Binding SignalQuality, Converter={StaticResource SignalBars}, ConverterParameter=2}" />
-                                                <Rectangle Grid.Column="3" Width="2" Height="13" VerticalAlignment="Bottom"
-                                                           Fill="{StaticResource AppFgBrush}"
-                                                           Visibility="{Binding SignalQuality, Converter={StaticResource SignalBars}, ConverterParameter=3}" />
-                                            </Grid>
-                                            <TextBlock Grid.Column="1" Text="{Binding Ssid}" FontSize="13"
-                                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                       Foreground="{StaticResource AppFgBrush}" />
-                                            <Border Grid.Column="2" VerticalAlignment="Center" Padding="5,1"
-                                                    CornerRadius="0" BorderThickness="1"
-                                                    BorderBrush="{StaticResource AppBrandBrush}"
-                                                    Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}">
-                                                <TextBlock Text="已连接" FontSize="11"
-                                                           Foreground="{StaticResource AppBrandBrush}" />
-                                            </Border>
-                                            <TextBlock Grid.Column="3" Text="{Binding IsSecured, Converter={StaticResource SecurityLabel}}"
-                                                       FontSize="11" TextAlignment="Right" VerticalAlignment="Center"
-                                                       Foreground="{Binding IsSecured, Converter={StaticResource SecurityBrush}}" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TargetSsidBox"
+                                         Text="{Binding TargetSsid, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource AppTextBoxStyle}"
+                                         PlaceholderText="输入 Wi-Fi 名称" />
+                                <Button x:Name="PickWifiButton" Grid.Column="1" Content="选择附近网络"
+                                        Style="{StaticResource AppSmallButtonStyle}">
+                                    <Button.Flyout>
+                                        <Flyout x:Name="WifiPickFlyout" Placement="Bottom" Opening="WifiFlyout_Opening">
+                                            <StackPanel Spacing="8" MinWidth="320">
+                                                <TextBlock Text="附近网络" Style="{StaticResource AppSectionLabelTextStyle}" />
+                                                <ListView ItemsSource="{x:Bind ViewModel.NearbyNetworks, Mode=OneWay}"
+                                                          IsItemClickEnabled="True" ItemClick="WifiList_ItemClick"
+                                                          SelectionMode="None" MaxHeight="300"
+                                                          Style="{StaticResource AppListViewStyle}">
+                                                    <ListView.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid Height="32" ColumnSpacing="8">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="{Binding Ssid}" FontSize="13" VerticalAlignment="Center"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                                <Border Grid.Column="1" VerticalAlignment="Center" Padding="5,1"
+                                                                        BorderThickness="1" BorderBrush="{StaticResource AppBrandBrush}"
+                                                                        Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}">
+                                                                    <TextBlock Text="已连接" FontSize="11"
+                                                                               Foreground="{StaticResource AppBrandBrush}" />
+                                                                </Border>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ListView.ItemTemplate>
+                                                </ListView>
+                                                <TextBlock Text="列表为空时点页面上的「重新扫描」"
+                                                           Style="{StaticResource AppCaptionTextStyle}" FontSize="12" />
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </Grid>
                             <TextBlock Text="{Binding ScanSummary}" Style="{StaticResource AppCaptionTextStyle}" FontSize="12" />
                         </StackPanel>
                         <Grid ColumnSpacing="14">
@@ -130,9 +122,9 @@
                                              Style="{StaticResource AppTextBoxStyle}"
                                              PlaceholderText="例如 http://2.2.2.2"
                                              FontFamily="{StaticResource AppFontMono}" FontSize="12" />
+                                    <!-- 不禁用按钮：禁用会把焦点交给下一个输入框（联网检测地址），体验很怪 -->
                                     <Button Grid.Column="1" Content="自动检测"
                                             Command="{Binding DetectPortalCommand}"
-                                            IsEnabled="{Binding IsDetectingPortal, Converter={StaticResource InverseBool}}"
                                             Style="{StaticResource AppSmallButtonStyle}" />
                                 </Grid>
                                 <TextBlock Text="{Binding PortalHint}" Style="{StaticResource AppCaptionTextStyle}" FontSize="12"
@@ -146,6 +138,168 @@
                                          FontFamily="{StaticResource AppFontMono}" FontSize="12" />
                             </StackPanel>
                         </Grid>
+                        <Border Style="{StaticResource AppCardStyle}" Background="{StaticResource AppPanelBrush}" Padding="14,12">
+                            <StackPanel Spacing="2">
+                                <ToggleSwitch Header="跳过认证前网络检测" IsOn="{Binding SkipPreAuthConnectivityCheck, Mode=TwoWay}"
+                                              OnContent="跳过" OffContent="先检测"
+                                              Style="{StaticResource AppToggleSwitchStyle}" />
+                                <TextBlock Text="默认跳过：直连模式直接提交认证，省掉一次探测等待。检测失败反而会推迟认证。"
+                                           Style="{StaticResource AppCaptionTextStyle}" FontSize="12" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== 认证方式：三段式切换，点击即生效 ===== -->
+            <Border Style="{StaticResource AppCardStyle}" Padding="0">
+                <StackPanel>
+                    <Grid MinHeight="48" Padding="16,12" BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="0,0,0,1">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="认证方式" Style="{StaticResource AppSectionTitleTextStyle}" />
+                            <TextBlock Text="点击即生效，下一次认证按所选路径执行" Style="{StaticResource AppCaptionTextStyle}" FontSize="12" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Padding="16,14" Spacing="10">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0" Command="{Binding SetPortalModeCommand}" CommandParameter="Auto"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="34"
+                                    IsEnabled="{Binding IsAutoButtonEnabled}"
+                                    Background="{Binding AutoModeBackground}" BorderBrush="{Binding AutoModeBorder}"
+                                    Foreground="{Binding AutoModeForeground}" BorderThickness="1" CornerRadius="0"
+                                    AutomationProperties.Name="认证方式：自动">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE9D9;" FontSize="12" />
+                                    <TextBlock Text="自动" FontSize="12" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Column="1" Command="{Binding SetPortalModeCommand}" CommandParameter="Http"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="34"
+                                    IsEnabled="{Binding IsHttpButtonEnabled}"
+                                    Background="{Binding HttpModeBackground}" BorderBrush="{Binding HttpModeBorder}"
+                                    Foreground="{Binding HttpModeForeground}" BorderThickness="1" CornerRadius="0"
+                                    AutomationProperties.Name="认证方式：直连">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE774;" FontSize="12" />
+                                    <TextBlock Text="直连" FontSize="12" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Column="2" Command="{Binding SetPortalModeCommand}" CommandParameter="Browser"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="34"
+                                    IsEnabled="{Binding IsBrowserButtonEnabled}"
+                                    Background="{Binding BrowserModeBackground}" BorderBrush="{Binding BrowserModeBorder}"
+                                    Foreground="{Binding BrowserModeForeground}" BorderThickness="1" CornerRadius="0"
+                                    AutomationProperties.Name="认证方式：浏览器">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE8A7;" FontSize="12" />
+                                    <TextBlock Text="浏览器" FontSize="12" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <TextBlock Text="{Binding ModeDescription}" Style="{StaticResource AppCaptionTextStyle}"
+                                   FontSize="12" TextWrapping="Wrap" />
+
+                        <TextBlock Text="{Binding ModeHint}" Style="{StaticResource AppCaptionTextStyle}"
+                                   FontSize="12" TextWrapping="Wrap"
+                                   Visibility="{Binding ModeHint, Converter={StaticResource NotEmptyToVisibility}}" />
+
+                        <!-- 直连连续失败后的临时降级提示，提供一键重试 -->
+                        <Border Background="{StaticResource AppWarningSoftBgBrush}"
+                                BorderBrush="{StaticResource AppWarningSoftBorderBrush}" BorderThickness="1"
+                                Padding="12,10"
+                                Visibility="{Binding ShowDegradedBanner, Converter={StaticResource BoolToVisibility}}">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="&#xE7BA;" FontSize="12" VerticalAlignment="Center"
+                                          Foreground="{StaticResource AppWarningBrush}" />
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
+                                           Style="{StaticResource AppCaptionTextStyle}" FontSize="12"
+                                           Text="直连连续失败，本次运行已临时改用浏览器。" />
+                                <Button Grid.Column="2" Content="重试直连" VerticalAlignment="Center"
+                                        Command="{Binding RetryDirectCommand}"
+                                        Style="{StaticResource AppSmallButtonStyle}" />
+                            </Grid>
+                        </Border>
+
+                        <!-- 两段式门户（登录后还要选套餐才放行）的套餐设置 -->
+                        <Grid ColumnSpacing="24" Padding="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="套餐（登录后开网用）" Style="{StaticResource AppSectionLabelTextStyle}" />
+                                <TextBox Text="{Binding PortalPackageName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource AppTextBoxStyle}" FontSize="12"
+                                         IsEnabled="{Binding AutoSelectPackage, Converter={StaticResource InverseBool}}"
+                                         PlaceholderText="留空则自动选择" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                <ToggleSwitch Header="自动选择套餐" IsOn="{Binding AutoSelectPackage, Mode=TwoWay}"
+                                              OnContent="按录制/关键词自动挑" OffContent="只用上面填的套餐"
+                                              Style="{StaticResource AppToggleSwitchStyle}" />
+                                <TextBlock Text="登录成功后由直连自动提交，不用再开浏览器点一次。"
+                                           Style="{StaticResource AppCaptionTextStyle}" FontSize="12" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== 认证策略（原高级设置，2.4.0 起并入这里） ===== -->
+            <Border Style="{StaticResource AppCardStyle}" Padding="0">
+                <StackPanel>
+                    <Grid MinHeight="48" Padding="16,12" BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="0,0,0,1">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="认证策略" Style="{StaticResource AppSectionTitleTextStyle}" />
+                            <TextBlock Text="重试与超时；设置项都在这里，保存后立刻生效" Style="{StaticResource AppCaptionTextStyle}" FontSize="12" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Padding="16,14" Spacing="14">
+                        <Grid ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="重试间隔（秒）" Style="{StaticResource AppSectionLabelTextStyle}" />
+                                <NumberBox Value="{Binding RetryIntervalSeconds, Mode=TwoWay}" Minimum="1" Maximum="600"
+                                           SpinButtonPlacementMode="Inline" Style="{StaticResource AppNumberBoxStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <TextBlock Text="最大重试次数" Style="{StaticResource AppSectionLabelTextStyle}" />
+                                <NumberBox Value="{Binding MaximumAttempts, Mode=TwoWay}" Minimum="1" Maximum="20"
+                                           SpinButtonPlacementMode="Inline" Style="{StaticResource AppNumberBoxStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Text="认证超时（秒）" Style="{StaticResource AppSectionLabelTextStyle}" />
+                                <NumberBox Value="{Binding AuthenticationTimeoutSeconds, Mode=TwoWay}" Minimum="5" Maximum="300"
+                                           SpinButtonPlacementMode="Inline" Style="{StaticResource AppNumberBoxStyle}" />
+                            </StackPanel>
+                        </Grid>
+                        <Border Style="{StaticResource AppCardStyle}" Background="{StaticResource AppPanelBrush}" Padding="14,12">
+                            <StackPanel Spacing="2">
+                                <ToggleSwitch Header="开机自动启动" IsOn="{Binding StartWithWindows, Mode=TwoWay}"
+                                              OnContent="登录 Windows 后自启" OffContent="只手动打开"
+                                              Style="{StaticResource AppToggleSwitchStyle}" />
+                                <TextBlock Text="自启后不会弹窗，只在后台按需认证。"
+                                           Style="{StaticResource AppCaptionTextStyle}" FontSize="12" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -156,7 +310,7 @@
                     <Grid MinHeight="48" Padding="16,12" BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="0,0,0,1">
                         <StackPanel Spacing="3">
                             <TextBlock Text="检测节奏" Style="{StaticResource AppSectionTitleTextStyle}" />
-                            <TextBlock Text="未联网时的轮询间隔，联网后固定 30 分钟" Style="{StaticResource AppCaptionTextStyle}" FontSize="12" />
+                            <TextBlock Text="未联网时按下面的间隔重试；联网后每 3 分钟静默探一次，不弹窗" Style="{StaticResource AppCaptionTextStyle}" FontSize="12" />
                         </StackPanel>
                     </Grid>
                     <Grid Padding="16,14" ColumnSpacing="24">

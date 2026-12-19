@@ -14,7 +14,15 @@ public enum AppLogEvent
     RecordingCompleted,
     UninstallStarted,
     UninstallCompleted,
-    UnexpectedError
+    UnexpectedError,
+    PortalModeChanged,
+    PortalAttempt,
+    PortalSuccess,
+    PortalFallback,
+    PortalFail,
+    RecordingProfileSkipped,
+    RecordingProfileResolved,
+    PortalDiagnostic
 }
 
 public sealed record AppLogEntry(
@@ -25,4 +33,7 @@ public sealed record AppLogEntry(
     int? Attempt = null,
     string? Message = null,
     Uri? Url = null,
-    string? TechnicalDetail = null);
+    string? TechnicalDetail = null,
+    string? ReasonCode = null,
+    string? Protocol = null,
+    long? ElapsedMs = null);

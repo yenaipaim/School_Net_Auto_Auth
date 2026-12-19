@@ -1,84 +1,31 @@
 <Page
     x:Name="PageRoot"
-    x:Class="SchoolNetAutoAuth.App.Views.AdvancedSettingsPage"
+    x:Class="SchoolNetAutoAuth.App.Views.ProfilePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:SchoolNetAutoAuth.App.Controls"
     Background="Transparent"
     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
     <ScrollViewer x:Name="PageScroll" VerticalScrollMode="Auto" VerticalScrollBarVisibility="Auto"
                   HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
                   Padding="32,28,32,32">
-        <StackPanel x:Name="PageContent" Spacing="20">
+        <StackPanel x:Name="PageContent" Spacing="20" MaxWidth="980" HorizontalAlignment="Left">
 
             <Grid Padding="0,0,0,16" BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="0,0,0,1">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
                 <StackPanel Spacing="6">
-                    <TextBlock Text="运维" Style="{StaticResource AppPageEyebrowTextStyle}" />
-                    <TextBlock Text="高级设置" Style="{StaticResource AppPageTitleTextStyle}" />
-                    <TextBlock Text="重试策略、凭据、启动与诊断" Style="{StaticResource AppPageDescriptionTextStyle}" />
+                    <TextBlock Text="账户" Style="{StaticResource AppPageEyebrowTextStyle}" />
+                    <TextBlock Text="我的" Style="{StaticResource AppPageTitleTextStyle}" />
+                    <TextBlock Text="账号密码、诊断目录与运行日志" Style="{StaticResource AppPageDescriptionTextStyle}" />
                 </StackPanel>
-                <Button Grid.Column="1" VerticalAlignment="Bottom" Command="{Binding SaveCommand}"
-                        Style="{StaticResource AppPrimaryButtonStyle}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xE74E;" FontSize="12" />
-                        <TextBlock Text="保存策略" />
-                    </StackPanel>
-                </Button>
             </Grid>
-
-            <!-- ===== 认证策略 ===== -->
-            <Border Style="{StaticResource AppCardStyle}" Padding="0">
-                <StackPanel>
-                    <Grid MinHeight="48" Padding="16,12" BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="0,0,0,1">
-                        <StackPanel Spacing="3">
-                            <TextBlock Text="认证策略" Style="{StaticResource AppSectionTitleTextStyle}" />
-                            <TextBlock Text="失败后的重试节奏与单次认证超时" Style="{StaticResource AppCaptionTextStyle}" FontSize="12" />
-                        </StackPanel>
-                    </Grid>
-                    <Grid Padding="16,14" ColumnSpacing="14" RowSpacing="14">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="1" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="重试间隔（秒）" Style="{StaticResource AppSectionLabelTextStyle}" />
-                            <NumberBox Value="{Binding RetryIntervalSeconds, Mode=TwoWay}" Minimum="1"
-                                       SpinButtonPlacementMode="Inline" Style="{StaticResource AppNumberBoxStyle}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="最大重试次数" Style="{StaticResource AppSectionLabelTextStyle}" />
-                            <NumberBox Value="{Binding MaximumAttempts, Mode=TwoWay}" Minimum="1"
-                                       SpinButtonPlacementMode="Inline" Style="{StaticResource AppNumberBoxStyle}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="6">
-                            <TextBlock Text="认证超时（秒）" Style="{StaticResource AppSectionLabelTextStyle}" />
-                            <NumberBox Value="{Binding AuthenticationTimeoutSeconds, Mode=TwoWay}" Minimum="5"
-                                       SpinButtonPlacementMode="Inline" Style="{StaticResource AppNumberBoxStyle}" />
-                        </StackPanel>
-                        <Rectangle Grid.Column="3" Style="{StaticResource AppVerticalDividerStyle}" />
-                        <Border Grid.Column="4" Style="{StaticResource AppCardStyle}"
-                                Background="{StaticResource AppPanelBrush}" Padding="16,10" VerticalAlignment="Center">
-                            <ToggleSwitch Header="开机启动" IsOn="{Binding StartWithWindows, Mode=TwoWay}"
-                                          OnContent="随系统启动" OffContent="手动启动"
-                                          Style="{StaticResource AppToggleSwitchStyle}" />
-                        </Border>
-                    </Grid>
-                </StackPanel>
-            </Border>
 
             <!-- ===== 校园网凭据 ===== -->
             <Border Style="{StaticResource AppCardStyle}" Padding="0">
                 <StackPanel>
                     <Grid MinHeight="48" Padding="16,12" BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="0,0,0,1">
                         <StackPanel Spacing="3">
-                            <TextBlock Text="校园网凭据" Style="{StaticResource AppSectionTitleTextStyle}" />
-                            <TextBlock Text="写入 Windows 凭据管理器；Edge 内已保存的账号优先自动填充"
+                            <TextBlock Text="校园网账号" Style="{StaticResource AppSectionTitleTextStyle}" />
+                            <TextBlock Text="账号可以留空（部分学校只校验密码）；凭据写入 Windows 凭据管理器"
                                        Style="{StaticResource AppCaptionTextStyle}" FontSize="12" />
                         </StackPanel>
                     </Grid>
@@ -91,24 +38,25 @@
                             <StackPanel Spacing="6">
                                 <TextBlock Text="账号" Style="{StaticResource AppSectionLabelTextStyle}" />
                                 <TextBox Text="{Binding Username, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                         Style="{StaticResource AppTextBoxStyle}" />
+                                         PlaceholderText="可留空" Style="{StaticResource AppTextBoxStyle}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="6">
                                 <TextBlock Text="密码" Style="{StaticResource AppSectionLabelTextStyle}" />
-                                <PasswordBox Password="{Binding Password, Mode=TwoWay}" Style="{StaticResource AppPasswordBoxStyle}" />
+                                <controls:PasswordEntryBox Password="{Binding Password, Mode=TwoWay}" />
                             </StackPanel>
                         </Grid>
+                        <TextBlock Text="{Binding CredentialHint}" Style="{StaticResource AppMicroTextStyle}" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Command="{Binding SaveCredentialCommand}" Style="{StaticResource AppSurfaceButtonStyle}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Glyph="&#xE74E;" FontSize="12" />
-                                    <TextBlock Text="保存凭据" />
+                                    <TextBlock Text="保存" />
                                 </StackPanel>
                             </Button>
                             <Button Command="{Binding DeleteCredentialCommand}" Style="{StaticResource AppDestructiveButtonStyle}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Glyph="&#xE74D;" FontSize="12" />
-                                    <TextBlock Text="删除凭据" />
+                                    <TextBlock Text="删除" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -116,12 +64,12 @@
                 </StackPanel>
             </Border>
 
-            <!-- ===== Edge 与诊断 ===== -->
+            <!-- ===== 诊断与日志 ===== -->
             <Border Style="{StaticResource AppCardStyle}" Padding="0">
                 <StackPanel>
                     <Grid MinHeight="48" Padding="16,12" BorderBrush="{StaticResource AppBorderBrush}" BorderThickness="0,0,0,1">
                         <StackPanel Spacing="3">
-                            <TextBlock Text="Edge 与诊断" Style="{StaticResource AppSectionTitleTextStyle}" />
+                            <TextBlock Text="Edge 诊断与日志" Style="{StaticResource AppSectionTitleTextStyle}" />
                             <TextBlock Text="自动化浏览器使用独立配置，不影响日常 Edge"
                                        Style="{StaticResource AppCaptionTextStyle}" FontSize="12" />
                         </StackPanel>
@@ -153,6 +101,14 @@
                             </Button>
                         </StackPanel>
                     </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- ===== 关于 ===== -->
+            <Border Style="{StaticResource AppCardStyle}" Padding="16,14">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="校园网自动认证" Style="{StaticResource AppSectionTitleTextStyle}" />
+                    <TextBlock Text="{Binding CurrentVersion}" Style="{StaticResource AppMonoMutedTextStyle}" VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
         </StackPanel>

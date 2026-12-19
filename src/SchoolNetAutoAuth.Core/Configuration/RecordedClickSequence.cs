@@ -17,4 +17,5 @@ public sealed record RecordedClickSequence(
     int Version,
     DateTimeOffset RecordedAtUtc,
     RecordedCredentialLocators Credentials,
-    IReadOnlyList<RecordedClickStep> Clicks);
+    IReadOnlyList<RecordedClickStep> Clicks,
+    PortalProfile? Profile = null);

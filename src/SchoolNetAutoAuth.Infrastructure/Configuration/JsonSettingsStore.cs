@@ -79,6 +79,29 @@ public sealed class JsonSettingsStore : ISettingsStore
         if (migrated.SchemaVersion < 5)
             migrated = migrated with { BackgroundImageOpacity = 0.45 };
 
+        // schema 8 引入认证方式选择：老配置一律视为「自动」，行为与仅浏览器路径等价可退。
+        if (migrated.SchemaVersion < 8)
+            migrated = migrated with { AuthenticationMode = PortalMode.Auto };
+
+        // schema 9 引入「认证前是否检测网络」：默认检测，保持旧行为。
+        if (migrated.SchemaVersion < 9)
+            migrated = migrated with { SkipPreAuthConnectivityCheck = false };
+
+        // schema 10 引入「门户套餐」与「放行确认窗口」：默认自动选套餐、25 秒窗口。
+        if (migrated.SchemaVersion < 10)
+        {
+            migrated = migrated with
+            {
+                PortalPackageName = null,
+                AutoSelectPackage = true,
+                PostAuthProbeWindow = AppSettings.DefaultPostAuthProbeWindow
+            };
+        }
+
+        // schema 11 起「认证前网络检测」默认关闭：直连模式下多一次探测只会拖慢首次认证。
+        if (migrated.SchemaVersion < 11)
+            migrated = migrated with { SkipPreAuthConnectivityCheck = true };
+
         // 外观与首启字段是后加的：无论版本号是多少，缺失/空值都要补默认，
         // 否则一个少写了字段的同版本配置会被判为无效并整份丢弃。
         migrated = migrated with

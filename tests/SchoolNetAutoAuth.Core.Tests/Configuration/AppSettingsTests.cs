@@ -11,7 +11,9 @@ public sealed class AppSettingsTests
         Assert.True(settings.AutomaticAuthenticationEnabled);
         Assert.Null(settings.BackgroundImagePath);
         Assert.Equal(0.45, settings.BackgroundImageOpacity);
-        Assert.Equal(7, settings.SchemaVersion);
+        Assert.Equal(AppSettings.CurrentSchemaVersion, settings.SchemaVersion);
+        // 2.4.0 起直连默认跳过认证前检测。
+        Assert.True(settings.SkipPreAuthConnectivityCheck);
         Assert.False(settings.FirstRunPromptShown);
     }
 

@@ -26,7 +26,10 @@ public enum AuthenticationOutcome
 public enum ExternalActionKind
 {
     PhoneVerification,
-    DeviceLimit
+    DeviceLimit,
+
+    /// <summary>需要在门户页面里完成一步（选择套餐/二次确认），之后网络才会放行。</summary>
+    OpenPortal
 }
 
 public enum AuthenticationTrigger

@@ -5,6 +5,10 @@ artifacts/
 publish/
 publish-*/
 src/SchoolNetAutoAuth.Installer/payload.zip
+*.nupkg
+*.snupkg
+*.binlog
+*.dmp
 
 # ===== 本地工具链与包缓存（体积大，可重新获取）=====
 .dotnet/
@@ -23,6 +27,10 @@ NuGet/
 *.userprefs
 *.swp
 *~
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.opendb
 
 # ===== 测试与覆盖率产物 =====
 TestResults/
@@ -31,6 +39,10 @@ TestResults/
 *.coveragexml
 coverage*.json
 coverage*.xml
+test-results/
+playwright-report/
+blob-report/
+*.received.*
 
 # ===== 临时、草稿与备份（统统放 temp/，不入库）=====
 temp/
@@ -42,6 +54,9 @@ tmp/
 *.rej
 *.pid
 *.cache
+__pycache__/
+.pytest_cache/
+*.pyc
 
 # ===== 系统文件 =====
 Thumbs.db
